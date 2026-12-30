@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Firestore } from '@google-cloud/firestore';
 import { hashToken } from './session';
 
@@ -12,7 +13,7 @@ interface UserDoc {
 
 let firestoreClient: Firestore | null | undefined;
 const memoryUsers = new Map<string, UserDoc>();
-const memoryAddonTokens = new Map<string, { userId: string; username: string }>();
+const memoryAddonTokens = new Map<string, { userId: string; username: string; createdAt: string }>();
 
 function getFirestore(): Firestore | null {
   if (firestoreClient !== undefined) return firestoreClient;
@@ -110,12 +111,33 @@ export async function updateStepProgress(
   return updated[courseSlug] ?? {};
 }
 
+export async function createAddonToken(userId: string, username: string): Promise<string> {
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(rawToken);
+  const now = new Date().toISOString();
+  const db = getFirestore();
+
+  if (!db) {
+    memoryAddonTokens.set(tokenHash, { userId, username, createdAt: now });
+    return rawToken;
+  }
+
+  await db.collection('addonTokens').doc(tokenHash).set({
+    userId,
+    username,
+    createdAt: now,
+  });
+
+  return rawToken;
+}
+
 export async function resolveAddonToken(rawToken: string): Promise<{ userId: string; username: string } | null> {
   const tokenHash = hashToken(rawToken);
   const db = getFirestore();
 
   if (!db) {
-    return memoryAddonTokens.get(tokenHash) ?? null;
+    const entry = memoryAddonTokens.get(tokenHash);
+    return entry ? { userId: entry.userId, username: entry.username } : null;
   }
 
   const snap = await db.collection('addonTokens').doc(tokenHash).get();

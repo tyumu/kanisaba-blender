@@ -1,0 +1,66 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSessionUser } from '../../lib/session';
+
+const portRaw = Astro.url.searchParams.get('port') ?? '';
+const state = Astro.url.searchParams.get('state') ?? '';
+
+const port = Number(portRaw);
+const validPort = Number.isInteger(port) && port >= 1024 && port <= 65535;
+const validState = /^[A-Za-z0-9_-]{8,128}$/.test(state);
+
+const user = getSessionUser(Astro.cookies);
+
+if (validPort && validState && !user) {
+  const returnTo = `/auth/addon?port=${encodeURIComponent(String(port))}&state=${encodeURIComponent(state)}`;
+  return Astro.redirect(`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`);
+}
+---
+
+<BaseLayout title="Blender アドオン連携">
+  <div class="mx-auto max-w-lg rounded-xl border border-[#3d3d3d] bg-[#282828] p-6 sm:p-8">
+    <span class="inline-block rounded bg-[#ea7600]/20 px-2.5 py-1 font-mono text-xs font-semibold text-[#ea7600]">
+      Loopback OAuth
+    </span>
+    <h1 class="mt-3 text-xl font-bold text-white">Blender アドオンと連携</h1>
+
+    {!validPort || !validState ? (
+      <div class="mt-4 rounded border border-red-500/40 bg-red-950/30 p-4 text-sm text-red-200">
+        連携パラメータ（<code>port</code> または <code>state</code>）が不正です。Blender の N パネルにある「Discordで連携」ボタンからもう一度やり直してください。
+      </div>
+    ) : user ? (
+      <div class="mt-4 space-y-5">
+        <p class="text-sm leading-6 text-neutral-300">
+          ローカルで起動中の Blender アドオン（<code>127.0.0.1:{port}</code>）へ、以下の Discord アカウントの進捗同期トークンを発行します。
+        </p>
+
+        <div class="flex items-center gap-3 rounded-lg border border-[#3d3d3d] bg-[#1d1d1d] p-3.5">
+          {user.avatarUrl && (
+            <img src={user.avatarUrl} alt={user.username} class="h-10 w-10 rounded-full" />
+          )}
+          <div>
+            <div class="text-sm font-semibold text-white">{user.username}</div>
+            <div class="text-xs text-neutral-400">権限: 講座ステップの進捗読み書き</div>
+          </div>
+        </div>
+
+        <form method="POST" action="/api/auth/addon-token" class="flex items-center gap-3">
+          <input type="hidden" name="port" value={String(port)} />
+          <input type="hidden" name="state" value={state} />
+          <button
+            type="submit"
+            class="rounded bg-[#ea7600] px-5 py-2.5 text-sm font-semibold text-black hover:bg-[#ff8c1a]"
+          >
+            連携を許可して Blender に戻る
+          </button>
+          <a
+            href="/"
+            class="rounded border border-[#3d3d3d] px-4 py-2.5 text-sm text-neutral-300 hover:border-neutral-500 hover:text-white"
+          >
+            キャンセル
+          </a>
+        </form>
+      </div>
+    ) : null}
+  </div>
+</BaseLayout>
