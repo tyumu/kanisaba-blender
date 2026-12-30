@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { getSessionUser } from '../lib/session';
 
 interface Props {
   title: string;
@@ -7,6 +8,9 @@ interface Props {
 }
 
 const { title, description = '部内向け Blender 講座サイト' } = Astro.props;
+const user = getSessionUser(Astro.cookies);
+const currentPath = Astro.url.pathname + Astro.url.search;
+const loginHref = `/api/auth/login?returnTo=${encodeURIComponent(currentPath)}`;
 ---
 
 <!doctype html>
@@ -20,16 +24,43 @@ const { title, description = '部内向け Blender 講座サイト' } = Astro.pr
   </head>
   <body class="min-h-screen flex flex-col">
     <header class="sticky top-0 z-30 border-b border-[#3d3d3d] bg-[#282828]/95 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
         <a href="/" class="flex items-center gap-2 font-bold text-white hover:text-[#ea7600]">
           <span class="inline-block h-2.5 w-2.5 rounded-full bg-[#ea7600]"></span>
           <span>部内 Blender 講座</span>
         </a>
         <nav class="flex items-center gap-4 text-sm text-neutral-300">
           <a href="/" class="hover:text-white">講座一覧</a>
-          <a href="/api/courses.json" class="font-mono text-xs text-neutral-400 hover:text-[#ea7600]">
+          <a href="/api/courses.json" class="hidden font-mono text-xs text-neutral-400 hover:text-[#ea7600] sm:inline">
             courses.json
           </a>
+          {user ? (
+            <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-2 rounded-full border border-[#3d3d3d] bg-[#1d1d1d] py-1 pl-1.5 pr-3 text-xs text-neutral-100">
+                {user.avatarUrl && (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.username}
+                    class="h-5 w-5 rounded-full"
+                  />
+                )}
+                <span>{user.username}</span>
+              </div>
+              <a
+                href="/api/auth/logout"
+                class="rounded border border-[#3d3d3d] px-2.5 py-1 text-xs text-neutral-300 hover:border-neutral-500 hover:text-white"
+              >
+                ログアウト
+              </a>
+            </div>
+          ) : (
+            <a
+              href={loginHref}
+              class="rounded bg-[#5865F2] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#4752C4]"
+            >
+              Discordでログイン
+            </a>
+          )}
         </nav>
       </div>
     </header>

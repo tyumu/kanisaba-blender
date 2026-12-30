@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface QuestionFormProps {
   courseTitle: string;
@@ -6,10 +6,20 @@ interface QuestionFormProps {
 }
 
 export default function QuestionForm({ courseTitle, courseSlug }: QuestionFormProps) {
+  const [authUser, setAuthUser] = useState<{ username: string } | null>(null);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [feedback, setFeedback] = useState('');
+
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { username: string } | null } | null) => {
+        if (data?.user) setAuthUser(data.user);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,7 +33,7 @@ export default function QuestionForm({ courseTitle, courseSlug }: QuestionFormPr
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: name.trim() || '匿名部員',
+          name: authUser ? authUser.username : name.trim() || '匿名部員',
           message: message.trim(),
           courseTitle,
           courseSlug,
@@ -51,20 +61,26 @@ export default function QuestionForm({ courseTitle, courseSlug }: QuestionFormPr
       </p>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-        <div>
-          <label className="block text-xs text-neutral-300" htmlFor="ask-name">
-            名前 / Discord名（任意）
-          </label>
-          <input
-            id="ask-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={60}
-            placeholder="例: tyumu"
-            className="mt-1 w-full rounded border border-[#3d3d3d] bg-[#1d1d1d] px-3 py-2 text-sm text-white focus:border-[#ea7600] focus:outline-none"
-          />
-        </div>
+        {authUser ? (
+          <div className="text-xs text-neutral-300">
+            送信者: <span className="font-semibold text-white">{authUser.username}</span>（Discord連携中）
+          </div>
+        ) : (
+          <div>
+            <label className="block text-xs text-neutral-300" htmlFor="ask-name">
+              名前 / Discord名（任意・ログイン中は自動入力）
+            </label>
+            <input
+              id="ask-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={60}
+              placeholder="例: tyumu"
+              className="mt-1 w-full rounded border border-[#3d3d3d] bg-[#1d1d1d] px-3 py-2 text-sm text-white focus:border-[#ea7600] focus:outline-none"
+            />
+          </div>
+        )}
 
         <div>
           <label className="block text-xs text-neutral-300" htmlFor="ask-message">

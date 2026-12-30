@@ -15,26 +15,68 @@ interface StepChecklistProps {
 export default function StepChecklist({ courseSlug, steps }: StepChecklistProps) {
   const storageKey = `kanisaba-blender:progress:${courseSlug}`;
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [syncState, setSyncState] = useState<'local' | 'synced' | 'saving'>('local');
 
   useEffect(() => {
+    let localMap: Record<string, boolean> = {};
     try {
       const saved = localStorage.getItem(storageKey);
-      if (saved) setChecked(JSON.parse(saved));
+      if (saved) {
+        localMap = JSON.parse(saved);
+        setChecked(localMap);
+      }
     } catch {
       // Ignore storage errors
     }
-  }, [storageKey]);
 
-  const toggleStep = (id: string) => {
-    setChecked((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
+    let cancelled = false;
+    fetch('/api/progress')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { authenticated?: boolean; progress?: Record<string, Record<string, boolean>> } | null) => {
+        if (cancelled || !data?.authenticated) return;
+        const remoteMap = data.progress?.[courseSlug] ?? {};
+        const merged = { ...localMap, ...remoteMap };
+        setChecked(merged);
+        setSyncState('synced');
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(merged));
+        } catch {
+          // Ignore storage errors
+        }
+      })
+      .catch(() => {
+        // Keep local fallback
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [courseSlug, storageKey]);
+
+  const toggleStep = async (id: string) => {
+    const nextDone = !checked[id];
+    const nextMap = { ...checked, [id]: nextDone };
+    setChecked(nextMap);
+
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(nextMap));
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (syncState !== 'local') {
+      setSyncState('saving');
       try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
+        const res = await fetch('/api/progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ courseSlug, stepId: id, done: nextDone }),
+        });
+        setSyncState(res.ok ? 'synced' : 'local');
       } catch {
-        // Ignore storage errors
+        setSyncState('local');
       }
-      return next;
-    });
+    }
   };
 
   const completedCount = steps.filter((s) => checked[s.id]).length;
@@ -43,11 +85,18 @@ export default function StepChecklist({ courseSlug, steps }: StepChecklistProps)
 
   return (
     <section className="rounded-lg border border-[#3d3d3d] bg-[#282828] p-4">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-white">進捗チェックリスト</h2>
-        <span className="rounded bg-[#3d3d3d] px-2 py-0.5 font-mono text-xs text-neutral-200">
-          {completedCount} / {steps.length}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {syncState !== 'local' && (
+            <span className="rounded bg-[#5865F2]/25 px-1.5 py-0.5 text-[10px] font-medium text-[#a5b4fc]">
+              {syncState === 'saving' ? '保存中...' : '同期中'}
+            </span>
+          )}
+          <span className="rounded bg-[#3d3d3d] px-2 py-0.5 font-mono text-xs text-neutral-200">
+            {completedCount} / {steps.length}
+          </span>
+        </div>
       </div>
       <ul className="space-y-2">
         {steps.map((step) => {
@@ -77,7 +126,9 @@ export default function StepChecklist({ courseSlug, steps }: StepChecklistProps)
         })}
       </ul>
       <p className="mt-3 text-[11px] text-neutral-400">
-        ※ 現在はブラウザ内に保存されます（Discord OAuth + Firestore 同期は順次対応予定）
+        {syncState === 'local'
+          ? 'Discordでログインすると自宅PC・Blenderアドオンと進捗を同期できます。'
+          : 'Discordアカウントと進捗を自動同期しています。'}
       </p>
     </section>
   );

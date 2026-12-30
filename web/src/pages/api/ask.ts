@@ -1,13 +1,23 @@
 import type { APIRoute } from 'astro';
+import { getSessionUser } from '../../lib/session';
 
 // Simple in-memory rate limit per IP (resets on container restart)
 const rateLimitMap = new Map<string, number>();
 const COOLDOWN_MS = 15_000;
 
-export const POST: APIRoute = async ({ request, clientAddress }) => {
-  const ip = clientAddress || 'unknown';
+export const POST: APIRoute = async ({ request, clientAddress, cookies }) => {
+  const session = getSessionUser(cookies);
+
+  if (process.env.REQUIRE_LOGIN_FOR_ASK === 'true' && !session) {
+    return new Response(
+      JSON.stringify({ error: '質問を送信するには右上のボタンから Discord ログインが必要です。' }),
+      { status: 401, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+    );
+  }
+
+  const key = session ? `user:${session.userId}` : `ip:${clientAddress || 'unknown'}`;
   const now = Date.now();
-  const last = rateLimitMap.get(ip) ?? 0;
+  const last = rateLimitMap.get(key) ?? 0;
 
   if (now - last < COOLDOWN_MS) {
     return new Response(
@@ -34,7 +44,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   }
 
   const message = (body.message ?? '').trim();
-  const name = (body.name ?? '匿名部員').trim().slice(0, 60);
+  const name = session
+    ? `${session.username} (<@${session.userId}>)`
+    : (body.name ?? '匿名部員').trim().slice(0, 60);
   const courseTitle = (body.courseTitle ?? '不明な講座').trim().slice(0, 120);
   const pageUrl = (body.pageUrl ?? '').trim().slice(0, 300);
 
@@ -45,7 +57,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     );
   }
 
-  rateLimitMap.set(ip, now);
+  rateLimitMap.set(key, now);
 
   const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
   if (!webhookUrl) {
