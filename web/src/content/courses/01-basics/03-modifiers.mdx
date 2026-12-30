@@ -1,0 +1,49 @@
+---
+title: "モディファイアの基本（ミラー・ベベル・細分化）"
+description: "非破壊で形を整えるモディファイアの仕組みと、よく使う3種類のパラメータ変化を体感します。"
+series: "01-basics"
+seriesTitle: "基本モデリング編"
+order: 3
+blenderVersion: "4.2"
+steps:
+  - id: "enter-edit-mode"
+    label: "オブジェクトを選択して編集モードに切り替える"
+    shortcut: "Tab"
+    detector: "mode_entered:EDIT"
+  - id: "add-mirror"
+    label: "ミラー（Mirror）モディファイアを追加する"
+    shortcut: "モディファイアプロパティ → 生成 → ミラー"
+    detector: "modifier_added:MIRROR"
+  - id: "add-bevel"
+    label: "ベベル（Bevel）モディファイアを追加する"
+    shortcut: "モディファイアプロパティ → 生成 → ベベル"
+    detector: "modifier_added:BEVEL"
+  - id: "add-subsurf"
+    label: "サブディビジョンサーフェス（Subdivision Surface）を追加する"
+    shortcut: "Ctrl + 2（または 生成 → サブディビジョンサーフェス）"
+    detector: "modifier_added:SUBSURF"
+---
+
+import ModifierDemo from '../../../components/r3f/ModifierDemo';
+
+## 1. モディファイアとは？
+
+モディファイアは、元のメッシュを壊さずに（**非破壊**で）「左右対称にする」「角を丸める」「全体を滑らかにする」といった加工をリアルタイムに重ねられる機能です。
+
+まずは下のインタラクティブデモで、**ワイヤーフレーム表示** をオン・オフしながらパラメータを動かし、ポリゴン数と見た目の変化を確かめてみてください。
+
+<ModifierDemo client:only="react" initialTab="bevel" />
+
+## 2. 最初に覚えるべき3大モディファイア
+
+| モディファイア | 役割 | よく使う場面 |
+| --- | --- | --- |
+| **ミラー（Mirror）** | 片側を作るだけで反対側を自動生成 | キャラクター・メカ・左右対称の小物 |
+| **ベベル（Bevel）** | 角に面取りを入れて光を綺麗に乗せる | 机・建物・ハードサーフェス全般 |
+| **サブディビジョンサーフェス** | ポリゴンを細分化して滑らかな曲面にする | 生物・クッション・曲線的なパーツ |
+
+> **ポイント**: サブディビジョンレベルを1上げるごとにポリゴン数は約4倍になります。作業中はレベル `1`〜`2` に留めておくと、ノートPCでも動作が重くなりにくくなります。
+
+## 3. Blender で実際に追加してみよう
+
+Blender アドオンの自動検知がオンになっていれば、オブジェクトに各モディファイアを追加するだけで右のチェックリストが自動で完了になります。

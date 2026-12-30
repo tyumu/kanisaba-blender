@@ -39,7 +39,7 @@ class VIEW3D_PT_kanisaba_panel(bpy.types.Panel):
             else:
                 auth_box.operator("kanisaba.login", text="Discordでワンクリック連携", icon="URL")
 
-        # 2. Refresh & status
+        # 2. Refresh & auto-detect toggle
         ctrl_row = layout.row(align=True)
         ctrl_row.operator(
             "kanisaba.refresh",
@@ -48,6 +48,8 @@ class VIEW3D_PT_kanisaba_panel(bpy.types.Panel):
         )
         if prefs.selected_course_slug:
             ctrl_row.operator("kanisaba.open_web", text="Webで開く", icon="WORLD")
+
+        layout.prop(prefs, "auto_detect_enabled", text="操作の自動検知（Phase 3）")
 
         if STATE.status_message:
             layout.label(text=STATE.status_message, icon="INFO")
@@ -77,12 +79,14 @@ class VIEW3D_PT_kanisaba_panel(bpy.types.Panel):
             step_id = str(step.get("id", ""))
             step_label = str(step.get("label", ""))
             shortcut = str(step.get("shortcut", "") or "")
+            has_detector = bool(step.get("detector"))
             is_done = bool(progress_map.get(step_id, False))
 
             col = step_box.column(align=True)
+            prefix = "⚡ " if (has_detector and not is_done) else ""
             op = col.operator(
                 "kanisaba.toggle_step",
-                text=step_label,
+                text=f"{prefix}{step_label}",
                 icon="CHECKBOX_HLT" if is_done else "CHECKBOX_DEHLT",
                 depress=is_done,
             )

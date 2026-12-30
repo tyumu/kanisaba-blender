@@ -17,10 +17,10 @@ from .watchers import register_watchers, unregister_watchers
 bl_info = {
     "name": "Kanisaba Blender 講座コンパニオン",
     "author": "tyumu",
-    "version": (0, 2, 0),
+    "version": (0, 3, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar (N) > Blender講座",
-    "description": "部内用Blender講座のステップ確認・ショートカット表示・Web進捗同期を行うコンパニオンアドオン",
+    "description": "部内用Blender講座のステップ確認・ショートカット表示・操作自動検知・Web進捗同期を行うコンパニオンアドオン",
     "category": "3D View",
 }
 
@@ -62,10 +62,16 @@ class KanisabaAddonPreferences(bpy.types.AddonPreferences):
         name="選択中の講座",
         items=_course_enum_items,
     )
+    auto_detect_enabled: BoolProperty(
+        name="操作の自動検知",
+        default=True,
+        description="キューブ削除・モンキー追加・モディファイア追加などを自動でステップ完了にする",
+    )
 
     def draw(self, context: bpy.types.Context) -> None:
         layout = self.layout
         layout.prop(self, "server_url")
+        layout.prop(self, "auto_detect_enabled")
         if self.api_token:
             layout.label(text=f"連携済みアカウント: {self.discord_username or 'Discord'}", icon="CHECKMARK")
             layout.operator("kanisaba.logout", text="連携を解除", icon="X")
@@ -187,6 +193,14 @@ class KANISABA_OT_open_web(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _on_auto_step_detected(course_slug: str, step_id: str) -> None:
+    prefs = get_prefs(bpy.context)
+    if prefs is None:
+        return
+    STATE.status_message = f"操作を自動検知して完了にしました: {step_id}"
+    toggle_step_async(prefs.server_url, prefs.api_token, course_slug, step_id, True)
+
+
 CLASSES = (
     KanisabaAddonPreferences,
     KANISABA_OT_login,
@@ -201,7 +215,7 @@ CLASSES = (
 def register() -> None:
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    register_watchers()
+    register_watchers(on_step_detected=_on_auto_step_detected)
 
 
 def unregister() -> None:
