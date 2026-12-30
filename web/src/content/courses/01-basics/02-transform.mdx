@@ -1,0 +1,53 @@
+---
+title: "移動・回転・拡大縮小（G / R / S）"
+description: "Blenderで最も使用頻度の高いトランスフォーム操作と軸固定を体感します。"
+series: "01-basics"
+seriesTitle: "基本モデリング編"
+order: 2
+blenderVersion: "4.2"
+steps:
+  - id: "grab-x"
+    label: "G → X でオブジェクトをX軸方向に移動する"
+    shortcut: "G → X"
+  - id: "rotate-z"
+    label: "R → Z でオブジェクトをZ軸周りに回転する"
+    shortcut: "R → Z"
+  - id: "scale-uniform"
+    label: "S でオブジェクトを拡大・縮小する"
+    shortcut: "S"
+  - id: "add-monkey"
+    label: "スザンヌ（モンキー）を追加する"
+    shortcut: "Shift + A → メッシュ → モンキー"
+    detector: "object_added:Suzanne"
+---
+
+import BlenderViewport from '../../../components/r3f/BlenderViewport';
+
+## 1. トランスフォームの頭文字「G・R・S」
+
+Blender では、オブジェクトを動かすときの操作を英語の頭文字1文字で呼び出します。
+
+- **`G`（Grab）**: 移動
+- **`R`（Rotate）**: 回転
+- **`S`（Scale）**: 拡大・縮小
+
+## 2. 軸固定（X / Y / Z）を実際に試そう
+
+`G`・`R`・`S` を押した直後に **`X`（赤）・`Y`（緑）・`Z`（青）** のキーを押すと、その軸だけに動きを制限できます。
+下のビューポートをクリックしてフォーカスし、実際にキーボードを押して操作してみてください。
+
+<BlenderViewport
+  client:visible
+  model="cube"
+  allowShortcuts={["G", "R", "S", "X", "Y", "Z"]}
+  showGizmo={true}
+/>
+
+### 操作のコツ
+1. ビューポートをクリックしてフォーカスする
+2. `G` を押してから `X` を押し、マウスを左右に動かす（赤いラインに沿って移動）
+3. **左クリック** または **`Enter`** で確定、**右クリック** または **`Esc`** でキャンセル
+
+## 3. Blender 本番での確認
+
+感覚がつかめたら Blender に戻り、`Shift + A` → `メッシュ` → `モンキー`（スザンヌ）を追加して、`G / R / S` と軸固定を組み合わせて配置してみましょう。

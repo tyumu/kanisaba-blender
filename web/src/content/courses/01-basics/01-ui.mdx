@@ -1,0 +1,51 @@
+---
+title: "Blenderの画面構成と視点操作"
+description: "初回起動から3Dビューポートの回転・移動・ズームまでを身につけます。"
+series: "01-basics"
+seriesTitle: "基本モデリング編"
+order: 1
+blenderVersion: "4.2"
+steps:
+  - id: "orbit-view"
+    label: "中ボタンドラッグで視点を回転させる"
+    shortcut: "中ボタンドラッグ"
+  - id: "pan-view"
+    label: "Shift + 中ボタンドラッグで視点を平行移動する"
+    shortcut: "Shift + 中ボタンドラッグ"
+  - id: "zoom-view"
+    label: "マウスホイールでズームイン・ズームアウトする"
+    shortcut: "マウスホイール"
+  - id: "delete-default-cube"
+    label: "初期キューブを選択して削除する"
+    shortcut: "X → Enter"
+    detector: "object_deleted:Cube"
+---
+
+import BlenderViewport from '../../../components/r3f/BlenderViewport';
+
+## 1. まずは3Dビューポートを動かしてみよう
+
+Blender を起動して最初に目に入る中央の広い領域が **3Dビューポート** です。
+まずは下のインタラクティブビューポート上で、ドラッグによる視点回転とホイールによるズームを試してみてください。
+
+<BlenderViewport
+  client:visible
+  model="cube"
+  allowShortcuts={["G", "R", "S", "X", "Y", "Z"]}
+  showGizmo={true}
+/>
+
+## 2. 覚えるべき基本の視点操作3つ
+
+| 操作 | ショートカット（マウス） | 用途 |
+| --- | --- | --- |
+| **視点回転（オービット）** | 中ボタンドラッグ | オブジェクトの周りをぐるっと見回す |
+| **平行移動（パン）** | `Shift` + 中ボタンドラッグ | 画面を上下左右にスライドする |
+| **ズーム** | マウスホイール上下 | オブジェクトに近づく・離れる |
+
+> ノートPCのトラックパッドを使う場合は、環境設定（`編集 > プリファレンス > 入力`）で **「3ボタンマウスを再現」** をオンにすると `Alt + 左ドラッグ` で代用できます。
+
+## 3. 初期キューブの削除
+
+Blender では新規ファイルを開くたびに中央にキューブ（Cube）が置かれています。
+キューブを左クリックで選択した状態で `X` キーを押し、`Enter`（または「削除」をクリック）で消す操作は毎回使うので、ここで一度試しておきましょう。

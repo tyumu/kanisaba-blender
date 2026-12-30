@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#1d1d1d] text-neutral-100 antialiased;
+  }
+}
+
+.mdx-content h2 {
+  @apply mt-8 mb-3 border-b border-[#3d3d3d] pb-2 text-xl font-bold text-white;
+}
+
+.mdx-content h3 {
+  @apply mt-6 mb-2 text-lg font-semibold text-neutral-100;
+}
+
+.mdx-content p {
+  @apply my-3 leading-7 text-neutral-200;
+}
+
+.mdx-content ul {
+  @apply my-3 list-disc space-y-1.5 pl-6 text-neutral-200;
+}
+
+.mdx-content ol {
+  @apply my-3 list-decimal space-y-1.5 pl-6 text-neutral-200;
+}
+
+.mdx-content code {
+  @apply rounded bg-[#303030] px-1.5 py-0.5 font-mono text-xs text-[#ffb066];
+}
+
+.mdx-content blockquote {
+  @apply my-4 border-l-4 border-[#ea7600] bg-[#282828] px-4 py-3 text-sm text-neutral-200;
+}
+
+.mdx-content table {
+  @apply my-4 w-full border-collapse text-sm;
+}
+
+.mdx-content th {
+  @apply border border-[#3d3d3d] bg-[#303030] px-3 py-2 text-left font-semibold text-white;
+}
+
+.mdx-content td {
+  @apply border border-[#3d3d3d] bg-[#252525] px-3 py-2 text-neutral-200;
+}
